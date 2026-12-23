@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:">
+<title>随身诗</title>
+<style>@CSS@</style>
+</head>
+<body>
+    <div id="object" role="button" tabindex="0" aria-label="按住左键晃动，双击翻面">
+      <div id="pendant">
+        <div class="clasp" aria-hidden="true">
+          <svg viewBox="0 0 200 180">
+            <defs>
+              <linearGradient id="metal" x1="0" x2=".78" y1="0" y2="1">
+                <stop stop-color="#39332e"/><stop offset=".14" stop-color="#f7f4e8"/>
+                <stop offset=".17" stop-color="#acaaa3"/><stop offset=".23" stop-color="#36332f"/>
+                <stop offset=".34" stop-color="#0b0a09"/><stop offset=".44" stop-color="#76716b"/>
+                <stop offset=".51" stop-color="#eeeade"/><stop offset=".59" stop-color="#35312b"/>
+                <stop offset=".72" stop-color="#100e0e"/><stop offset=".8" stop-color="#f4ecda"/>
+                <stop offset=".87" stop-color="#423e39"/><stop offset="1" stop-color="#141210"/>
+              </linearGradient>
+              <linearGradient id="eye"><stop stop-color="#fff" stop-opacity=".4"/><stop offset=".22" stop-color="#fff" stop-opacity=".05"/><stop offset=".78" stop-color="#000" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity=".32"/></linearGradient>
+              <ellipse id="loop" cx="101" cy="69" rx="54" ry="61" transform="rotate(26 101 69)"/>
+              <g id="wire" fill="none">
+                <use href="#loop" stroke="#181612" stroke-width="13"/>
+                <use href="#loop" stroke="url(#metal)" stroke-width="10"/>
+                <use href="#loop" stroke="#10100f" stroke-width="4" opacity=".55"/>
+                <use href="#loop" stroke="url(#metal)" stroke-width="2.7" transform="translate(-1 -2)"/>
+                <path d="M50 86A54 61 26 0 1 120 12" stroke="#171613" stroke-width="6"/>
+                <path d="M50 86A54 61 26 0 1 120 12" stroke="url(#metal)" stroke-width="3"/>
+              </g>
+              <path id="ear" fill-rule="evenodd" d="M46 171Q60 171 64 144C70 98 130 98 136 144Q140 171 154 171V179H46ZM100 124a14 14 0 1 1-.1 0Z"/>
+              <clipPath id="front"><path d="M99 112h83v30H99Z"/></clipPath>
+            </defs>
+            <use href="#loop" fill="#FFFFFF" opacity="0.012"/>
+            <use href="#wire"/>
+            <use href="#ear" fill="var(--rim)" stroke="#0005" stroke-width="2"/>
+            <use href="#ear" fill="url(#eye)" stroke="#fffc" stroke-width="1.8"/>
+            <g clip-path="url(#front)"><use href="#wire"/></g>
+          </svg>
+        </div>
+        <div class="slab"><div class="pool">
+          <canvas id="liquid" aria-hidden="true"></canvas>
+          <div id="lettering"></div>
+          <div class="reflection"></div>
+        </div></div>
+      </div>
+    </div>
+
+<script>'use strict';
+@SCRIPT@
+</script>
+</body>
+</html>

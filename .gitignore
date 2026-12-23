@@ -1,0 +1,27 @@
+# This repository publishes only the Mac app and its build scripts.
+/*
+!/.gitignore
+!/README.md
+!/script/
+!/随身诗-Mac/
+
+/script/*
+!/script/build_and_run.sh
+!/script/package_mac.sh
+
+.DS_Store
+.env
+.env.*
+*.p12
+*.p8
+*.key
+*.pem
+*.mobileprovision
+*.provisionprofile
+*.dmg
+*.app/
+*.xcuserstate
+xcuserdata/
+.swiftpm/
+.venv/
+node_modules/
