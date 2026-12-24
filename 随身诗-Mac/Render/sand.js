@@ -93,8 +93,10 @@ class Sand {
     this.cell=new Int32Array(count).fill(-1);
     this.occ=new Int32Array(W*H);
     this.clock=0;this.energy=0;this.rest=0;
-    this.slump=0;this.fill=floats(W);this.flux=floats(W);
-    this.smooth=floats(W);
+    this.quiet=0;this.prevX=0;this.prevY=0;
+    this.density=floats(M);this.buffer=floats(M);
+    this.px=floats(M);this.py=floats(M);
+    this.flowX=floats(M);this.flowY=floats(M);
     this.reset();
   }
   lock(i,c){
@@ -142,7 +144,7 @@ class Sand {
   }
   // x,y are in response to impulse, not the direction of gravity.
   stir(x,y,power=1){
-    this.rest=0;this.energy=Math.max(this.energy,power);
+    this.quiet=0;this.rest=0;this.energy=Math.max(this.energy,power);
     const f=this.fluid;
     const sign=x<0?-1:1;
     f.vortex(56,98,68,sign*power*505);
@@ -166,7 +168,7 @@ class Sand {
     const angle=(vert?gx:gy)/(Math.max(Math.abs(gx),Math.abs(gy))+.00001);
     const dir=Math.sign(angle);
     const fraction=Math.abs(angle);
-    const rate=dt*(fraction<.09?2:13+fraction*57);
+    const rate=dt*(fraction<.09?2:9+fraction*38);
     for(let i=0;i<this.n;i++){
       const c=cell[i];if(c<0)continue;
       const x=c%W, y=c/W|0;
@@ -199,53 +201,67 @@ class Sand {
       }
     }
   }
-  // Hydrostatic pressure along the lower wall of the chamber. Estimate
-  // thickness in cross sections, then let sheared grains slide until the
-  // surface is within the angle of repose. This also flattens a pile when
-  // the piece is put back down. Thick layers move faster than their edges.
-  slope(gx,gy,dt){
-    const vertical=Math.abs(gy)>=Math.abs(gx);
-    const size=vertical?W:H, cross=vertical?H:W;
-    const normal=vertical?gy:gx, tangent=vertical?gx:gy;
-    const along=vertical?this.x:this.y, across=vertical?this.y:this.x;
-    const {fill,smooth,flux}=this;
-    if(Math.abs(tangent)>.10)this.slump=3.02;
-    else this.slump=Math.max(0,this.slump-dt);
-    if(!this.slump){flux.fill(0);return;}
-    fill.fill(0);
-    for(let i=0;i<this.n;i++)fill[along[i]|0]++;
-    for(let i=0;i<size;i++){
-      let sum=0;
-      for(let j=-18;j<=18;j++)sum+=(19-Math.abs(j))*fill[clamp(i+j,0,size-1)];
-      smooth[i]=sum/361;
+  // A local surface normal from the packed bed, in the same screen-independent
+  // coordinates as the liquid. Suspended grains do not belong to a whole column.
+  surface(gx,gy,dt){
+    const {fluid:f,density:a,buffer:b,flowX,flowY}=this;
+    for(let k=0;k<M;k++)a[k]=Math.min(16,f.mass[k]-.12*f.free[k]);
+    // Separable low-pass filter. Extend the value at the rim so the
+    // chamber walls don't become an artificial downhill slope.
+    for(let pass=0;pass<4;pass++){
+      for(let y=0;y<NY;y++)for(let x=0,i=y*NX;x<NX;x++,i++){
+        const left=i-x,right=left+NX-1;
+        b[i]=(6*a[i]+4*(a[Math.max(left,i-1)]+a[Math.min(right,i+1)])+
+          a[Math.max(left,i-2)]+a[Math.min(right,i+2)])/16;
+      }
+      for(let y=0;y<NY;y++)for(let x=0,i=y*NX;x<NX;x++,i++){
+        const end=x+M-NX;
+        a[i]=(6*b[i]+4*(b[Math.max(x,i-NX)]+b[Math.min(end,i+NX)])+
+          b[Math.max(x,i-NX*2)]+b[Math.min(end,i+NX*2)])/16;
+      }
     }
-    for(let i=0;i<size;i++){
-      const lo=Math.max(i-17,0),hi=Math.min(i+17,size-1);
-      const gradient=(smooth[hi]-smooth[lo])/(hi-lo);
-      const drive=tangent-gradient*Math.abs(normal);
-      const dryFriction=.134;
-      flux[i]=clamp((drive-clamp(drive,-dryFriction,dryFriction))*152,-158,158);
+    // Static friction recovers after the card stops moving.
+    const friction=.118+clamp((this.quiet-2)*.025,0,.15);
+    for(let y=0;y<NY;y++)for(let x=0,i=y*NX;x<NX;x++,i++){
+      const dx=a[x<NX-1?i+1:i]-a[x?i-1:i],dy=a[y<NY-1?i+NX:i]-a[y?i-NX:i];
+      const length=Math.sqrt(dx*dx+dy*dy);
+      if(length<.55){flowX[i]=flowY[i]=0;continue}
+      const nx=dx/length,ny=dy/length;
+      const load=gx*nx+gy*ny, shear=gx*ny-gy*nx;
+      const weight=clamp((length-.55)/2.25,0,1)*clamp(load*2+.55,0,1);
+      const force=(shear-clamp(shear,-friction,friction))*weight*208;
+      flowX[i]=ny*force;flowY[i]=-nx*force;
     }
     for(let i=0;i<this.n;i++){
       if(this.cell[i]<0)continue;
-      const c=along[i]|0, slope=flux[c];
-      if(Math.abs(slope)<3)continue;
-      const dist=normal>0?cross-across[i]:across[i];
-      if(dist<smooth[c]*.37||rnd()>Math.abs(slope)*.18*dt)continue;
+      const tx=clamp(this.x[i]/S-.5,0,NX-1.001),ty=clamp(this.y[i]/S-.5,0,NY-1.001);
+      const u=f.sample(flowX,tx,ty),v=f.sample(flowY,tx,ty);
+      const speed=Math.sqrt(u*u+v*v);
+      if(speed<10||rnd()>speed*dt*.077)continue;
       this.free(i);
-      if(vertical){this.vx[i]=slope*.86;this.vy[i]=-normal*10}
-      else {this.vy[i]=slope*.86;this.vx[i]=-normal*10}
+      const j=.62+this.seed[i]*.46;
+      this.vx[i]=j*u-9*gx;this.vy[i]=j*v-9*gy;
     }
   }
   step(dt,gx,gy){
     const {n,x,y,vx,vy,phase,spin,speed,size,cell,occ,fluid:f}=this;
     this.clock+=dt;this.energy*=Math.exp(-3.55*dt);
-    this.slope(gx,gy,dt);
+    if(Math.abs(gx-this.prevX)+Math.abs(gy-this.prevY)>.018||this.energy>.04){
+      this.prevX=gx;this.prevY=gy;this.quiet=0;
+    }else this.quiet+=dt;
+    this.surface(gx,gy,dt);
     this.loosen(gx,gy,dt);
-    const vertical=Math.abs(gy)>=Math.abs(gx);
     f.step(dt,gx,gy);
+    // Interpolate crowd pressure just like velocity. Sampling a single
+    // grid cell here creates regularly spaced jets as a cloud falls.
+    for(let j=0;j<NY;j++)for(let i=0,q=j*NX;i<NX;i++,q++){
+      const l=i?q-1:q,r=i<NX-1?q+1:q,u=j?q-NX:q,d=j<NY-1?q+NX:q;
+      const p=clamp((f.mass[q]-10)*.16,0,3);
+      this.px[q]=clamp(p*(f.mass[l]-f.mass[r]),-100,100);
+      this.py[q]=clamp(p*(f.mass[u]-f.mass[d]),-100,100);
+    }
     const k=1-Math.exp(-dt*8.4);
-    let moving=0;
+    let moving=0,travel=0;
     for(let i=0;i<n;i++){
       if(cell[i]>=0)continue;
       moving++;
@@ -253,14 +269,14 @@ class Sand {
       const ix=clamp(Math.round(tx),1,NX-2),iy=clamp(Math.round(ty),1,NY-2);
       const q=ix+iy*NX;
       const u=f.sample(f.u,tx,ty),v=f.sample(f.v,tx,ty);
-      const crowd=Math.max(0,f.free[q]-12)*.17;
-      // Repulsion in a concentrated suspension prevents collapse into lines.
-      const px=clamp(crowd*(f.free[q-1]-f.free[q+1]),-58,58);
-      const py=clamp(crowd*(f.free[q-NX]-f.free[q+NX]),-58,58);
-      const settling=speed[i]/(1+.022*f.free[q]);
-      const slide=this.flux[(vertical?x[i]:y[i])|0];
-      vx[i]=mix(vx[i],u+gx*settling+px+(vertical?slide:0),k);
-      vy[i]=mix(vy[i],v+gy*settling+py+(vertical?0:slide),k);
+      const px=f.sample(this.px,tx,ty),py=f.sample(this.py,tx,ty);
+      const packing=f.sample(f.mass,tx,ty);
+      const mobility=1/(1+.082*Math.max(0,packing-14));
+      const settling=speed[i]/(1+.015*packing);
+      const sx=f.sample(this.flowX,tx,ty),sy=f.sample(this.flowY,tx,ty);
+      vx[i]=mix(vx[i],(u+gx*settling+sx)*mobility+px,k);
+      vy[i]=mix(vy[i],(v+gy*settling+sy)*mobility+py,k);
+      travel+=Math.abs(vx[i])+Math.abs(vy[i]);
       const curl=(f.v[q+1]-f.v[q-1]-f.u[q+NX]+f.u[q-NX])*.065;
       spin[i]=mix(spin[i],curl+(this.seed[i]-.5)*(2+size[i]*2.8),k);
       phase[i]+=dt*spin[i];
@@ -274,16 +290,9 @@ class Sand {
         const block=!wallX && !wallY && occ[(xx|0)+(yy|0)*W];
         if(wallX||wallY||block){
           const c=(x[i]|0)+(y[i]|0)*W;
-          const supported=(wallX&&vx[i]*gx>0&&Math.abs(gx)>.55)
-            ||(wallY&&vy[i]*gy>0&&Math.abs(gy)>.55)
+          const supported=(wallX&&vx[i]*gx>0&&Math.abs(gx)>=Math.abs(gy))
+            ||(wallY&&vy[i]*gy>0&&Math.abs(gy)>=Math.abs(gx))
             ||(block&&vx[i]*gx+vy[i]*gy>0);
-          if(supported&&!block&&Math.abs(slide)>8&&!(wallX&&vertical)&&!(wallY&&!vertical)){
-            const dest=vertical?(xx|0)+(y[i]|0)*W:(x[i]|0)+(yy|0)*W;
-            if(!occ[dest]){
-              if(vertical){x[i]=xx;vy[i]=0}else{y[i]=yy;vx[i]=0}
-              continue;
-            }
-          }
           if(supported&&!occ[c]&&this.energy<.48){
             this.lock(i,c);
           }else{
@@ -305,6 +314,8 @@ class Sand {
       }
     }
     f.map(this);
-    this.rest=moving<24 && this.energy<.02 ?this.rest+dt:0;
+    // Do not run indefinitely for a few vibrating grains at the wall.
+    const quiet=moving<24 || (this.quiet>5 && travel/n<1.45) || (this.quiet>12 && travel/n<3);
+    this.rest=quiet && this.energy<.02 ?this.rest+dt:0;
   }
 }

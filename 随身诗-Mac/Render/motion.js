@@ -3,11 +3,15 @@ const object=$('object'), pendant=$('pendant'), letter=$('lettering');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let canvas=$('liquid'),sand,renderer,d,reverse=false,turn=0,goal=0;
 let drag=null,hoverX=0,hoverY=0,roll=0,pitch=0,velocity=0;
-let lightX=0,lightY=0,awake=true,last=0,raf=0,impulse=-5000,kick=0,activeUntil=0;
+let lightX=0,lightY=0,awake=true,last=0,raf=0,impulse=-5000,kick=0;
 let ratio=1;
-function wake(seconds=0){
-  if(seconds)activeUntil=performance.now()+seconds*1000;
+function wake(){
   if(!raf&&d&&awake)raf=requestAnimationFrame(frame);
+}
+function settling(){
+  // Use simulated time, so an obscured panel can finish a long vertical fall.
+  // Stop even a few persistent eddies from keeping a desktop widget awake.
+  return sand.rest<.65 && sand.quiet<18;
 }
 function paint(){
   letter.classList.toggle('reverse',reverse);
@@ -20,7 +24,7 @@ function setup(){
     renderer=new FlatGlass(canvas,sand);
   }
   canvas.addEventListener('webglcontextlost',event=>event.preventDefault());
-  canvas.addEventListener('webglcontextrestored',()=>{renderer=new Glass(canvas,sand);wake(2)});
+  canvas.addEventListener('webglcontextrestored',()=>{renderer=new Glass(canvas,sand);wake()});
 }
 function sizeCanvas(){
   const pool=canvas.parentElement;
@@ -34,7 +38,7 @@ function setCard(index,copy,back=false){
   if(d?.paper===index){
     d={...editions[index],...copy};
     goal=back?1:0;
-    paint();wake(5);
+    paint();wake();
     return;
   }
   d={...editions[index],...copy};
@@ -47,7 +51,7 @@ function setCard(index,copy,back=false){
   impulse=-5000;kick=0;
   paint();sizeCanvas();
   if(!reduced)stir(14,-48,.09);
-  wake(12);
+  wake();
 }
 function stir(x,y,power){
   const dy=reverse?-y:y;
@@ -59,10 +63,10 @@ const gesture={slack:4,travel:22,returnTravel:10,minSpeed:210,maxSpeed:1050,inte
 function shake(sign=1,power=.46){
   impulse=performance.now();kick=sign*power;
   stir(-sign*156*power,-356*power,power);
-  wake(12);
+  wake();
 }
 function flip(){
-  goal=1-goal;drag=null;sand.rest=0;wake(14);
+  goal=1-goal;drag=null;sand.rest=0;wake();
 }
 function tilt(distance,range,max){
   const travel=Math.max(0,Math.abs(distance)-gesture.slack);
@@ -111,7 +115,7 @@ function point(kind,x,y,time){
     drag={x,y,roll:0,pitch:0,start:0,lastKick:-Infinity};
   }else if(kind==='drag'&&drag){
     stroke(x,y,time);
-    if(drag.roll||drag.pitch){sand.rest=0;wake(12);return}
+    if(drag.roll||drag.pitch)sand.rest=0;
   }
   // A pass over the card affects light only, regardless of pointer speed.
   wake();
@@ -149,7 +153,7 @@ function frame(now){
   const gx=Math.sin(drift),gy=Math.cos(drift)*side*Math.cos(pitch);
   const moving=goal!==turn||roll!==target||velocity!==0||pitch!==lean||age<.7;
   if(moving)sand.rest=0;
-  if(sand.rest<.65&&(moving||now<activeUntil)){
+  if(moving||settling()){
     const steps=dt>.027?2:1;
     for(let j=0;j<steps;j++)sand.step(dt/steps,d.tall?gy:gx,d.tall?-gx:gy);
   }
@@ -157,12 +161,12 @@ function frame(now){
   pendant.style.transform='translate('+sway*1.65+'%,'+drop*object.clientWidth/100+'px) rotateZ('+drift+'rad) rotateY('+(-.14*roll)+'rad) rotateX('+(angle+pitch)+'rad)';
   pendant.style.setProperty('--lightx',34+lightX*21+'%');
   renderer.draw(themes[d.paper],lightX,lightY,ratio);
-  if(moving||(sand.rest<.65&&now<activeUntil)||Math.abs(tx-lightX)+Math.abs(ty-lightY)>.002)wake();
+  if(moving||settling()||Math.abs(tx-lightX)+Math.abs(ty-lightY)>.002)wake();
   else last=0;
 }
 window.poem={
   setCard,point,shake,flip,
-  visible(value){awake=value;last=0;if(awake)wake(8)},
+  visible(value){awake=value;last=0;if(awake)wake()},
   inspect(){
     const ring=document.querySelector('.clasp').getBoundingClientRect();
     return {ready:!!d,reverse,goal,name:d?.name,day:d?.date,ringY:ring.top+ring.height*.4,

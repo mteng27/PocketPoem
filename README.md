@@ -1,18 +1,34 @@
 <h1 align="center">随身诗 · PocketPoem</h1>
 
-<p align="center">一枚挂在 Mac 桌面上的流沙诗卡。正面放一句喜欢的诗，背面留一句想说的话。</p>
+<p align="center">正面放一句喜欢的诗，背面留一句想说的话。把它存成手机壁纸，或挂在 Mac 桌面上。</p>
 
 <p align="center">
-  <a href="https://github.com/mteng27/PocketPoem/releases/download/v1.1/PocketPoem-1.1-arm64.dmg"><strong>下载 Mac 版 1.1</strong></a>
+  <a href="https://pocketpoem.mateng.world/"><strong>打开网页版</strong></a>
+  · <a href="https://github.com/mteng27/PocketPoem/releases/download/v1.2/PocketPoem-1.2-arm64.dmg"><strong>下载 Mac 版 1.2</strong></a>
   · <a href="https://github.com/mteng27/PocketPoem/releases">版本记录</a>
-  · <a href="#从源码运行">从源码运行</a>
 </p>
+
+<p align="center">作者 · <a href="https://mateng.world/">马腾 MaTeng</a></p>
 
 <p align="center">
-  <img src="随身诗-Mac/预览/demo.webp" width="424" alt="琥珀款实录，按住左键轻晃，金色流沙扬起。双击翻到背面，沙粒重新落下。">
+  <img src="随身诗-Mac/预览/demo.webp" width="424" alt="琥珀款流沙诗卡随拖动倾斜，翻到背面后，金色沙粒缓缓落下。">
 </p>
 
-## 第一次打开
+## 网页版 · 找一句生日诗
+
+[打开随身诗](https://pocketpoem.mateng.world/) 就能拖动诗卡。也可以从 [3 月 27 日的琥珀](https://pocketpoem.mateng.world/#03-27) 或 [6 月 9 日的群青](https://pocketpoem.mateng.world/#06-09) 开始。
+
+- **晃一晃**　轻点卡面扬起流沙。在支持重力感应的手机或平板上，点「诗册」旁的手机图标，允许感应后慢慢倾斜设备。
+- **选一句**　点「找生日诗」，选月日。诗册已收录 55 个日期的原款。任何日期都可以按心情选诗，也可以自己改写正反面。
+- **送给朋友**　点「存图分享」，把这一刻的流沙存成手机壁纸或分享卡片。想把留言也送出去，可以勾选附上留言，或直接保存背面。
+
+网页版无需登录。改写保存在当前浏览器和网址下。之前在 [pocketpoem.pages.dev](https://pocketpoem.pages.dev/) 写过的诗，仍可回到原地址查看。
+
+## Mac 版 · 把诗挂在桌面上
+
+本仓库提供 Mac 桌面挂件的源码和安装包。1.2 版改进了沙粒沿坡滑落和翻面沉降的效果，减少成排落沙。挂件被窗口遮挡后，重新露出时会接着落沙。
+
+### 第一次打开
 
 安装包适用于 **Apple Silicon 的 Mac，macOS 14 或更高版本**。打开 DMG，将「随身诗」拖到「应用程序」，再从那里打开。
 
@@ -20,7 +36,7 @@
 
 第一次打开时，琥珀色的诗卡挂在桌面左上方。如果其他窗口挡住了它，点菜单栏的标签图标，选「拿到眼前」。选「放回桌面」就能让它回到普通窗口下方。应用不在 Dock 显示，退出也在这个菜单里。
 
-## 拿起来，晃一晃
+### 拿起来，晃一晃
 
 | 操作 | 卡片的反应 |
 | --- | --- |
@@ -31,7 +47,7 @@
 | 拖动金属环 | 移动整张卡片，下次打开时记住位置 |
 | 右键或按住 Control 单击 | 换款、编辑文字和日期，或选择「晃一晃」 |
 
-## 六款诗卡
+### 六款诗卡
 
 <p align="center">
   <img width="31%" src="随身诗-Mac/预览/桌面挂件.png" alt="琥珀 · 此刻">

@@ -121,6 +121,22 @@ extension PocketApp {
             write("back \(back)")
             try require(back["reverse"] as? Bool==true && (back["copy"] as? String ?? "").contains("尽兴而归"),"flip")
             try await saveImage("reverse")
+            // Reproduce covering the tall panel mid-fall, then showing it again.
+            run("visible(false)")
+            await wait(250)
+            run("visible(true)")
+            var settled=false
+            for _ in 0..<100 {
+                await wait(250)
+                let sample=try await state()
+                if number(sample,"frame")==0 {
+                    settled=number(sample,"rest")>=0.65
+                    break
+                }
+            }
+            try require(settled,"vertical fall stopped early or did not go idle")
+            write("vertical fall finished and went idle after resume")
+            try await saveImage("settled")
             shake();await wait(110)
             let stirred=try await state()
             try require((stirred["energy"] as? Double ?? 0)>0.1,"shake")
